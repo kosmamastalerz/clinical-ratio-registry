@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinical Statistical Consistency Registry (523,218 Papers, 2016–2026)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">Open Meta-Research Registry · 2016–2026</p>
+          <h1>Clinical Statistical Consistency Registry</h1>
+          <p class="subtitle">Search 72,030 verifiable mathematical discrepancies across 34,906 open-access clinical papers (from 523,218 scanned articles and 4,795,081 effect ratios) and compare 341 high-exposure journals.</p>
+        </div>
+      </div>
+      <div class="stats-strip" id="stats-strip">
+        <div class="stat-box"><span class="stat-val">523,218</span><span class="stat-lbl">Clinical Papers Scanned</span></div>
+        <div class="stat-box"><span class="stat-val">4,795,081</span><span class="stat-lbl">Extracted Ratios</span></div>
+        <div class="stat-box"><span class="stat-val">34,906</span><span class="stat-lbl">Flagged Papers (6.67%)</span></div>
+        <div class="stat-box"><span class="stat-val">72,030</span><span class="stat-lbl">Error Tuples</span></div>
+        <div class="stat-box"><span class="stat-val">341</span><span class="stat-lbl">High-Exposure Journals</span></div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="papers" role="tab">DOI / Paper Lookup</button>
+        <button class="tab-btn" data-tab="journals" role="tab">341-Journal Scorecard</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice-bar">
+      <strong>Scope of inference:</strong> Every entry documents an objective mathematical contradiction in published text or tables (for example, an estimate outside its 95% confidence interval, inverted bounds, p &gt; 1.0, or subgroup totals that do not sum). A listed discrepancy does not imply intent or misconduct; always verify against the linked PubMed Central article.
+    </div>
+
+    <section id="tab-papers" class="tab-panel active">
+      <div class="search-card">
+        <div class="search-row">
+          <input id="q-input" type="search" placeholder="Enter DOI (e.g. 10.1038/...), PMCID (PMC9388369), PMID, journal, or title..." autocomplete="off">
+          <button id="q-clear" class="btn-secondary" type="button">Clear</button>
+        </div>
+        <div class="filter-row">
+          <select id="rule-filter"><option value="">All 16 rules</option></select>
+          <select id="year-filter">
+            <option value="">All years (2016–2026)</option>
+            <option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option>
+            <option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option>
+            <option value="2020">2020</option><option value="2019">2019</option><option value="2018">2018</option>
+            <option value="2017">2017</option><option value="2016">2016</option>
+          </select>
+          <select id="sort-select">
+            <option value="cites">Sort: Most Cited</option>
+            <option value="errors">Sort: Most Errors</option>
+            <option value="year_desc">Sort: Newest First</option>
+            <option value="year_asc">Sort: Oldest First</option>
+          </select>
+        </div>
+        <div class="quick-pills">
+          <span>Quick queries:</span>
+          <button type="button" class="pill" data-q="Nat Med">Nat Med</button>
+          <button type="button" class="pill" data-q="BMJ">BMJ</button>
+          <button type="button" class="pill" data-q="Lancet">Lancet</button>
+          <button type="button" class="pill" data-q="JAMA Netw Open">JAMA Netw Open</button>
+          <button type="button" class="pill" data-q="Cureus">Cureus</button>
+          <button type="button" class="pill" data-q="PMC9388369">PMC9388369</button>
+        </div>
+      </div>
+
+      <div id="exact-banner" class="exact-banner hidden"></div>
+      <div id="status-line" class="status-line">Loading 34,906-paper index...</div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>PMCID / DOI</th>
+              <th>Article &amp; Journal</th>
+              <th class="num">Year</th>
+              <th class="num">Citations</th>
+              <th class="num">Errors</th>
+              <th>Rule Classes</th>
+            </tr>
+          </thead>
+          <tbody id="papers-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <button id="prev-page" class="btn-secondary" type="button">Previous</button>
+        <span id="page-info"></span>
+        <button id="next-page" class="btn-secondary" type="button">Next</button>
+      </div>
+    </section>
+
+    <section id="tab-journals" class="tab-panel">
+      <div class="search-card">
+        <div class="search-row">
+          <input id="j-input" type="search" placeholder="Filter 341 high-exposure journals (e.g. BMJ, Nature Medicine, Cureus, Exp Ther Med)..." autocomplete="off">
+          <select id="j-sort">
+            <option value="err_asc">Sort: Cleanest First (Errors / 1k Ratios)</option>
+            <option value="err_desc">Sort: Highest Error Rate First</option>
+            <option value="disc_desc">Sort: Steepest z = 1.96 Discontinuity</option>
+            <option value="ratios_desc">Sort: Most Extracted Ratios</option>
+          </select>
+        </div>
+      </div>
+      <p class="status-line">High-exposure filter: &ge;300 scanned papers, &ge;1,000 extracted ratios, and &ge;1.0 ratio/paper. Click any journal name to inspect its flagged articles.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Journal</th>
+              <th class="num">Papers</th>
+              <th class="num">Ratios</th>
+              <th class="num">Ratios/Paper</th>
+              <th class="num">Errors / 1k Ratios</th>
+              <th class="num">z = 1.96 Discontinuity</th>
+              <th class="num">Flagged Papers</th>
+            </tr>
+          </thead>
+          <tbody id="journals-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p id="modal-ids" class="mono"></p>
+          <h2 id="modal-title"></h2>
+          <p id="modal-meta" class="meta-line"></p>
+        </div>
+        <button id="modal-close" class="btn-secondary" type="button">Close</button>
+      </div>
+      <div id="modal-links" class="modal-links"></div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Kosma Mastalerz &amp; Aleksander Zawlocki (2026) · Open data (CC-BY-4.0) &amp; code (MIT) · Deterministic JATS XML check across Europe PMC / PMC Open Access.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
