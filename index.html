@@ -13,7 +13,11 @@
         <div>
           <p class="eyebrow">Open Meta-Research Registry · 2016–2026</p>
           <h1>Clinical Statistical Consistency Registry</h1>
-          <p class="subtitle">Search 72,030 verifiable mathematical discrepancies across 34,906 open-access clinical papers (from 523,218 scanned articles and 4,795,081 effect ratios) and compare 341 high-exposure journals.</p>
+          <p class="subtitle">Search 72,030 algorithmic mathematical discrepancies across 34,906 open-access clinical papers (from 523,218 scanned articles and 4,795,081 effect ratios), compare 341 high-exposure journals, or check your own ratios directly in the browser.</p>
+        </div>
+        <div class="header-actions">
+          <a class="btn-primary" href="https://github.com/kosmamastalerz/clinical-ratio-registry/tree/main/code" target="_blank" rel="noopener">Python Checker (GitHub) ↗</a>
+          <a class="btn-secondary-link" href="data/journal_scorecard_341.csv" download>341-Journal CSV ↓</a>
         </div>
       </div>
       <div class="stats-strip" id="stats-strip">
@@ -26,13 +30,14 @@
       <nav class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="papers" role="tab">DOI / Paper Lookup</button>
         <button class="tab-btn" data-tab="journals" role="tab">341-Journal Scorecard</button>
+        <button class="tab-btn" data-tab="checker" role="tab">Check Your Own Ratios (Live)</button>
       </nav>
     </div>
   </header>
 
   <main class="container">
     <div class="notice-bar">
-      <strong>Scope of inference:</strong> Every entry documents an objective mathematical contradiction in published text or tables (for example, an estimate outside its 95% confidence interval, inverted bounds, p &gt; 1.0, or subgroup totals that do not sum). A listed discrepancy does not imply intent or misconduct; always verify against the linked PubMed Central article.
+      <strong>Automated screening notice:</strong> All entries in this registry were flagged by an automated deterministic algorithm across 523,218 JATS XML articles and have <strong>not</strong> been individually verified by hand (except for the 22 named examples verified in the preprint and the 278-case precision validation sample). A flagged numerical discrepancy does <strong>not</strong> prove that an article's findings are invalid, nor does it imply misconduct. Readers, authors, and editors should always inspect the linked PubMed Central full text directly to confirm or rule out each flag. The full Python checker (<a href="https://github.com/kosmamastalerz/clinical-ratio-registry/blob/main/code/ratio_checker.py" target="_blank" rel="noopener"><code>code/ratio_checker.py</code></a>, MIT license) is open-source, and contributions extending it with new checks or edge-case guards are welcome on <a href="https://github.com/kosmamastalerz/clinical-ratio-registry" target="_blank" rel="noopener">GitHub</a>.
     </div>
 
     <section id="tab-papers" class="tab-panel active">
@@ -125,6 +130,28 @@
         </table>
       </div>
     </section>
+
+    <section id="tab-checker" class="tab-panel">
+      <div class="search-card">
+        <h2 class="section-title">Instant Browser Ratio &amp; CI Checker</h2>
+        <p class="status-line">Paste manuscript text or table rows containing HR, OR, or RR with 95% confidence intervals (and optional p-values). Everything runs locally in your browser. For full 2D JATS XML table parsing (all 16 rules), use the open-source Python script <a href="https://github.com/kosmamastalerz/clinical-ratio-registry/blob/main/code/ratio_checker.py" target="_blank" rel="noopener"><code>code/ratio_checker.py</code></a>.</p>
+        <textarea id="chk-input" rows="7" placeholder="Paste text or table snippets here, e.g.:&#10;HR 1.28 (95% CI 1.7–1.39)&#10;OR 2.9 (95% CI 1.1–1.78)&#10;HR 1.48 (95% CI 1.04–1.92), p = 0.03&#10;OR 1.42 (95% CI 1.18–1.71), p = 0.0002"></textarea>
+        <div class="checker-actions">
+          <button id="chk-run" class="btn-primary-btn" type="button">Check Ratios</button>
+          <button id="chk-sample" class="btn-secondary" type="button">Load Example Text</button>
+          <button id="chk-clear" class="btn-secondary" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="chk-output"></div>
+      <div class="search-card code-card">
+        <h3 class="section-subtitle">Run the Full 16-Rule Python Engine Locally</h3>
+        <pre class="code-block">git clone https://github.com/kosmamastalerz/clinical-ratio-registry.git
+cd clinical-ratio-registry
+pip install -r code/requirements.txt
+python -m unittest discover -s code -p "test_*.py" -v</pre>
+        <p class="status-line">The engine (<code>code/ratio_checker.py</code>) and its 21 unit tests (<code>code/test_ratio_checker.py</code>) are MIT-licensed. Pull requests adding new deterministic statistical rules, better table parsers, or non-parametric guards are welcome.</p>
+      </div>
+    </section>
   </main>
 
   <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true">
@@ -145,7 +172,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>Kosma Mastalerz &amp; Aleksander Zawlocki (2026) · Open data (CC-BY-4.0) &amp; code (MIT) · Deterministic JATS XML check across Europe PMC / PMC Open Access.</p>
+      <p>Kosma Mastalerz &amp; Aleksander Zawlocki (2026) · Open data (CC-BY-4.0) &amp; open-source checker (<a href="https://github.com/kosmamastalerz/clinical-ratio-registry" target="_blank" rel="noopener">MIT on GitHub</a>) · Automated deterministic screening across Europe PMC / PMC Open Access.</p>
     </div>
   </footer>
 

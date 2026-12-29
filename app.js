@@ -22,6 +22,12 @@
   const jSort = document.getElementById("j-sort");
   const journalsTbody = document.getElementById("journals-tbody");
 
+  const chkInput = document.getElementById("chk-input");
+  const chkRun = document.getElementById("chk-run");
+  const chkSample = document.getElementById("chk-sample");
+  const chkClear = document.getElementById("chk-clear");
+  const chkOutput = document.getElementById("chk-output");
+
   const modal = document.getElementById("detail-modal");
   const modalIds = document.getElementById("modal-ids");
   const modalTitle = document.getElementById("modal-title");
@@ -192,14 +198,14 @@
       if (exactMatch) {
         exactBanner.classList.add("found");
         exactBanner.innerHTML =
-          "<strong>Match found in registry:</strong> " + esc(exactMatch[0]) +
+          "<strong>Algorithmic flag found:</strong> " + esc(exactMatch[0]) +
           (exactMatch[1] ? " (" + esc(exactMatch[1]) + ")" : "") +
-          " has <strong>" + exactMatch[6] + "</strong> flagged mathematical discrepancy tuple(s). Click the row below to inspect exact snippets and diagnostics.";
+          " has <strong>" + exactMatch[6] + "</strong> unverified algorithmic discrepancy tuple(s). Click the row below to inspect snippets and verify against PubMed Central.";
       } else {
         exactBanner.classList.add("clear");
         exactBanner.innerHTML =
           "<strong>Not listed in the 34,906-paper flagged registry:</strong> <code>" + esc(rawQ) +
-          "</code> either passed all 16 checks with zero discrepancies or was outside the 523,218-article Europe PMC open-access clinical sample (2016–2026).";
+          "</code> either passed all 16 checks with zero flags or was outside the 523,218-article Europe PMC open-access clinical sample (2016–2026).";
       }
     } else {
       exactBanner.classList.add("hidden");
@@ -274,10 +280,10 @@
 
     modalIds.textContent = row[0] + (row[1] ? " · DOI: " + row[1] : "") + (row[2] ? " · PMID: " + row[2] : "");
     modalTitle.textContent = row[8];
-    modalMeta.textContent = journal + " (" + row[4] + ") · " + row[5].toLocaleString() + " citations · " + row[6] + " flagged tuple(s)";
+    modalMeta.textContent = journal + " (" + row[4] + ") · " + row[5].toLocaleString() + " citations · " + row[6] + " algorithmic flag(s)";
 
     const pmcUrl = "https://pmc.ncbi.nlm.nih.gov/articles/" + encodeURIComponent(row[0]) + "/";
-    let linksHtml = '<a href="' + pmcUrl + '" target="_blank" rel="noopener">Open full text on PubMed Central ↗</a>';
+    let linksHtml = '<a href="' + pmcUrl + '" target="_blank" rel="noopener">Verify directly on PubMed Central ↗</a>';
     if (row[1]) {
       linksHtml += '<a href="https://doi.org/' + encodeURIComponent(row[1]) + '" target="_blank" rel="noopener">Open DOI ↗</a>';
     }
@@ -334,6 +340,95 @@
     }).join("");
   }
 
+  function decimalPlaces(s) {
+    const idx = s.indexOf(".");
+    return idx >= 0 ? s.length - idx - 1 : 0;
+  }
+
+  function erfcApprox(x) {
+    const z = Math.abs(x);
+    const t = 1 / (1 + 0.5 * z);
+    const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+      t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+
+  function runLiveChecker() {
+    const txt = chkInput.value || "";
+    const ratioRx = /\b(a?HR|a?OR|a?RR|IRR|SHR|hazard\s+ratio|odds\s+ratio|relative\s+risk)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:[\(\[,;]\s*(?:95%?\s*CI\s*[:=]?\s*)?)(\d+(?:\.\d+)?)\s*(?:[-–—~]|to|,)\s*(\d+(?:\.\d+)?)\s*[\)\]]?(?:[^.\n]{0,28}?\b[pP]\s*([<>=])\s*(\d+(?:\.\d+)?))?/gi;
+    const items = [];
+    let m;
+    while ((m = ratioRx.exec(txt)) !== null) {
+      const label = m[1];
+      const estS = m[2], lS = m[3], uS = m[4];
+      const pOp = m[5] || null, pS = m[6] || null;
+      const est = parseFloat(estS), l = parseFloat(lS), u = parseFloat(uS);
+      const pVal = pS != null ? parseFloat(pS) : null;
+      const epsE = 0.5 * Math.pow(10, -decimalPlaces(estS));
+      const epsL = 0.5 * Math.pow(10, -decimalPlaces(lS));
+      const epsU = 0.5 * Math.pow(10, -decimalPlaces(uS));
+      const flags = [];
+      let detail = "";
+
+      if (l - epsL > u + epsU) {
+        flags.push("INVERTED_CI");
+        detail = "Lower limit (" + lS + ") exceeds upper limit (" + uS + ").";
+      } else if (est + epsE < l - epsL || est - epsE > u + epsU) {
+        flags.push("OUT_OF_BOUNDS");
+        detail = "Point estimate (" + estS + ") lies outside [" + lS + ", " + uS + "].";
+      } else if (est > 0 && l > 0 && u > l) {
+        const geom = Math.sqrt(l * u);
+        const arith = 0.5 * (l + u);
+        const logSpan = Math.log(u) - Math.log(l);
+        if (logSpan > 0.05) {
+          const dLeft = Math.abs(Math.log(est) - Math.log(l));
+          const dRight = Math.abs(Math.log(u) - Math.log(est));
+          const relAsym = Math.abs(dLeft - dRight) / logSpan;
+          const distArith = Math.abs(est - arith);
+          const distGeom = Math.abs(est - geom);
+          if (relAsym > 0.30 && Math.abs(est - geom) > epsE + 0.01) {
+            flags.push("LOG_ASYMMETRY_SEVERE");
+          }
+          if (distArith <= epsE + 0.005 && distGeom > 2 * epsE + 0.02 && (arith - geom) > 0.025) {
+            flags.push("LINEAR_POOLING_AMGM_VIOLATION");
+          }
+          const seLn = logSpan / (2 * 1.95996);
+          const zWald = Math.abs(Math.log(est)) / seLn;
+          const pWald = erfcApprox(zWald / Math.SQRT2);
+          detail = "Geometric mean=" + geom.toFixed(3) + " | Arithmetic midpoint=" + arith.toFixed(3) + " | Implied Wald |z|=" + zWald.toFixed(2) + " (p≈" + (pWald < 0.0001 ? pWald.toExponential(1) : pWald.toFixed(4)) + ")";
+        }
+        if (pVal != null) {
+          if (pVal > 1.0) {
+            flags.push("P_GREATER_THAN_ONE");
+          } else if (l + epsL < 1.0 && u - epsU > 1.0 && pVal < 0.04 && (pOp === "=" || pOp === "<")) {
+            flags.push("CI_NULL_BUT_SIGNIFICANT_P");
+          }
+        }
+      }
+      items.push({ raw: m[0], label: label, flags: flags, detail: detail });
+    }
+
+    if (!items.length) {
+      chkOutput.innerHTML = '<div class="search-card"><p class="status-line">No HR / OR / RR with 95% CI patterns detected. Try clicking "Load Example Text" to see supported formats.</p></div>';
+      return;
+    }
+
+    const nFlagged = items.filter(x => x.flags.length > 0).length;
+    chkOutput.innerHTML =
+      '<p class="status-line">Parsed <strong>' + items.length + '</strong> ratio(s): <strong>' + nFlagged + '</strong> flagged, <strong>' + (items.length - nFlagged) + '</strong> consistent.</p>' +
+      items.map(function (it, idx) {
+        const isOk = it.flags.length === 0;
+        const badges = isOk
+          ? '<span class="tag tag-ok">CONSISTENT</span>'
+          : it.flags.map(f => '<span class="tag tag-flag">' + esc(f) + "</span>").join("");
+        return '<div class="finding-box ' + (isOk ? "ok-box" : "") + '">' +
+          '<div><strong>#' + (idx + 1) + "</strong> " + badges + "</div>" +
+          '<div class="finding-snip">' + esc(it.raw) + "</div>" +
+          '<div class="finding-diag">' + esc(it.detail) + "</div>" +
+          "</div>";
+      }).join("");
+  }
+
   document.querySelectorAll(".tab-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -367,6 +462,22 @@
   document.getElementById("modal-backdrop").addEventListener("click", () => modal.classList.add("hidden"));
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") modal.classList.add("hidden");
+  });
+
+  chkRun.addEventListener("click", runLiveChecker);
+  chkSample.addEventListener("click", function () {
+    chkInput.value =
+      "Consistent example: HR 1.42 (95% CI 1.18–1.71), p = 0.0002\n" +
+      "Inverted CI: HR 1.28 (95% CI 1.7–1.39)\n" +
+      "Out of bounds: OR 2.9 (95% CI 1.1–1.78)\n" +
+      "Linear AM-GM pooling: HR 1.48 (95% CI 1.04–1.92)\n" +
+      "Null CI with significant p: OR 1.12 (95% CI 0.91–1.38), p = 0.012\n" +
+      "Impossible p-value: HR 0.79 (95% CI 0.66–0.96), p = 1.02";
+    runLiveChecker();
+  });
+  chkClear.addEventListener("click", function () {
+    chkInput.value = "";
+    chkOutput.innerHTML = "";
   });
 
   let debounceTimer = null;
